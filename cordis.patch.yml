@@ -1,0 +1,5 @@
+- insert:
+    - id: workspace-tree-root
+      name: '@local/workspace-tree-root'
+      config:
+        suppressParentInstructions: true

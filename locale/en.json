@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Workspace tree root",
+    "description": "Scopes the workspace browser to any registered workspace as its root (All workspaces exits the scope) and adds sub-workspaces under the current workspace from its New Session split button and workspace menus. Sub-workspace sessions skip the parent AGENTS.md/CLAUDE.md instruction chain.",
+    "detail": "docs/DETAIL.md"
+  }
+}
