@@ -414,11 +414,10 @@ window.__ModuleLoader__.load({
         ),
         role: 'treeitem',
         'aria-selected': node.id === currentId,
-        // Same level as its Workspace's child directories: the row starts at
-        // the directory-icon column so the conversation's visible left edge
-        // (its title) lines up with those folder icons. The status dot is an
-        // out-of-flow gutter marker and never shifts the title.
-        style: { '--wtr-indent': `${((depth ?? 0) + 1) * 12}px` },
+        // Same indentation as its Workspace row (the original DSH tree style):
+        // the 16px leading slot sits under the folder icon, so the title follows
+        // right after the Workspace's folder icon and aligns with its label.
+        style: { '--wtr-indent': `${(depth ?? 0) * 12}px` },
         tabIndex: 0,
         onClick: open,
         ...getTriggerProps(
@@ -436,8 +435,10 @@ window.__ModuleLoader__.load({
           menuOpener,
         ),
       },
-      !node.archived && !node.blank && showStatus && h('span', { className: 'wtr-dot' },
-        h(StatusDots, { statuses, t })),
+      h('span', { className: 'wtr-slot' },
+        !node.archived && !node.blank && (showStatus
+          ? h(StatusDots, { statuses, t })
+          : h('span', null))),
       h('span', { className: cx('wtr-title'), title: node.title || '' }, title),
       !node.blank && h('span', { className: 'wtr-resting' },
         h('span', { className: 'wtr-time' }, primary.trailingLabel ?? timeLabel(node.updatedAt, now, t)),
@@ -539,7 +540,7 @@ window.__ModuleLoader__.load({
         items.push({ id: 'wtr.addSub', label: t('action.addSub') })
         items.push({ id: 'wtr.setRoot', label: isRoot ? t('scope.exit') : t('scope.setRoot') })
         const pluginEntries = toEntries(actionView
-          .filter(action => !/^workspace\.(rename|delete)(?:\/|$)/.test(action.id))
+          .filter(action => !/^workspace\.(edit|delete)(?:\/|$)/.test(action.id))
         )
         if (pluginEntries.length > 0) {
           items.push({ type: 'separator', id: 'wtr.plugin-sep' })
@@ -1256,12 +1257,12 @@ window.__ModuleLoader__.load({
           sessionRows,
           group.expanded && hidden > 0 && h('button', {
             type: 'button', className: 'wtr-showMore', key: `${group.key}:more`,
-            style: { '--wtr-indent': `${(depth + 1) * 12}px` },
+            style: { '--wtr-indent': `calc(${depth * 12}px + 16px + var(--dsh-sidebar-label-gap))` },
             onClick: () => setMarks(prev => ({ ...prev, [group.key]: (prev[group.key] ?? SESSION_WATERMARK_BASE) + 5 })),
           }, t('group.showMore', { n: hidden })),
           group.expanded && hidden === 0 && mark > SESSION_WATERMARK_BASE && h('button', {
             type: 'button', className: 'wtr-showMore', key: `${group.key}:collapse`,
-            style: { '--wtr-indent': `${(depth + 1) * 12}px` },
+            style: { '--wtr-indent': `calc(${depth * 12}px + 16px + var(--dsh-sidebar-label-gap))` },
             onClick: () => setMarks(prev => ({ ...prev, [group.key]: SESSION_WATERMARK_BASE })),
           }, t('group.collapse')),
         )
@@ -1498,11 +1499,8 @@ window.__ModuleLoader__.load({
 .wtr-arrowOpen { transform:rotate(90deg); }
 .wtr-wsText { flex:1; min-width:0; display:flex; flex-direction:column; }
 .wtr-title { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; line-height:20px; }
-.wtr-session .wtr-title { flex:1; margin:0 12px 0 0; }
-.wtr-session { gap:0; position:relative; }
-/* Status dot for a Session row: an out-of-flow gutter marker just left of the
-   title so the title always starts at the directory-icon column. */
-.wtr-dot { position:absolute; top:50%; transform:translateY(-50%); inset-inline-start:calc(var(--dsh-sidebar-row-padding) - var(--dsh-sidebar-paint-inset) + var(--wtr-indent, 0px) - 15px); width:12px; height:20px; display:inline-flex; align-items:center; justify-content:center; pointer-events:none; }
+.wtr-session .wtr-title { flex:1; margin:0 12px 0 var(--dsh-sidebar-label-gap); }
+.wtr-session { gap:0; }
 .wtr-resting { flex:none; display:inline-flex; align-items:center; gap:6px; color:var(--dsw-alias-label-tertiary); }
 .wtr-time { flex:none; font-size:10px; line-height:16px; color:var(--dsw-alias-label-tertiary); margin-inline-end:-1px; }
 .wtr-pin { display:inline-flex; flex:none; width:16px; height:20px; align-items:center; justify-content:center; margin-inline-start:6px; color:var(--dsw-alias-label-caption); }
@@ -1583,7 +1581,7 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: ['slots', 'locale', 'contextMenus', 'uiWorkspace', 'workspaces', 'uiSession.sessionStatus'],
+      inject: ['slots', 'locale', 'contextMenus', 'uiWorkspace', 'workspaces', 'uiSession:sessionStatus'],
       apply(ctx) {
         ctx.effect(() => ctx.locale.register(NS, { en, zh }), 'workspace-tree-root: dictionaries')
         ctx.slots.inject('sidebar.workspaces', () => ctx.slots.register(
